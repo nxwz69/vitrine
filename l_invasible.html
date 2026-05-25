@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>l_invasible</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <meta property="og:title" content="l_invasible">
+  <meta property="og:description" content="Developer & Exchanger">
+  <meta property="og:image" content="https://media1.tenor.com/m/B3K_YPnNyucAAAAd/porsche-911.gif">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    button { border: none; background: none; font-family: inherit; cursor: pointer; }
+    :root {
+      --bg: #080808; --surface: rgba(255,255,255,0.04); --surface-hover: rgba(255,255,255,0.07);
+      --border: rgba(255,255,255,0.08); --border-strong: rgba(255,255,255,0.15);
+      --text: #f0ede8; --muted: rgba(240,237,232,0.45);
+      --accent: #c8ff00; --accent-dim: rgba(200,255,0,0.12);
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; overflow: hidden; }
+
+    /* ── VIDEO BG (partagée intro + main) ── */
+    #bg-video {
+      position: fixed; inset: 0; z-index: 0;
+      width: 100vw; height: 100vh;
+      object-fit: cover;
+      opacity: 0; transition: opacity 1.2s ease;
+    }
+    #bg-video.visible { opacity: 0.6; }
+    #bg-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(to bottom, rgba(8,8,8,0.1) 0%, rgba(8,8,8,0.25) 60%, rgba(8,8,8,0.55) 100%);
+    }
+
+    /* ── INTRO ── */
+    #intro {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.7,0,1,1);
+    }
+    #intro.exit { opacity: 0; transform: scale(1.05); pointer-events: none; }
+
+    #intro-content {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 1.25rem;
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    #intro-content.visible { opacity: 1; transform: translateY(0); }
+
+    #intro-name {
+      font-size: clamp(2.8rem, 9vw, 5.5rem); font-weight: 800;
+      letter-spacing: -0.03em; color: #fff; line-height: 1; overflow: hidden;
+    }
+    #intro-name span {
+      display: inline-block; transform: translateY(110%);
+      transition: transform 0.75s cubic-bezier(0.22,1,0.36,1);
+    }
+    #intro-name span.up { transform: translateY(0); }
+
+    #intro-line { width: 0; height: 1px; background: var(--accent); transition: width 0.9s cubic-bezier(0.22,1,0.36,1) 0.15s; }
+    #intro-line.full { width: 130px; }
+
+    #intro-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+      color: var(--accent); letter-spacing: 0.14em; text-transform: uppercase;
+      opacity: 0; transition: opacity 0.6s ease 0.35s;
+    }
+    #intro-tag.visible { opacity: 1; }
+
+    #enter-btn {
+      margin-top: 0.75rem; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem; letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.45); border: 0.5px solid rgba(255,255,255,0.15);
+      background: transparent; padding: 10px 30px; border-radius: 8px;
+      cursor: pointer; opacity: 0;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+      animation: appear 0.4s ease 1.5s forwards;
+    }
+    @keyframes appear { to { opacity: 1; } }
+    #enter-btn:hover { color: var(--accent); border-color: rgba(200,255,0,0.4); background: rgba(200,255,0,0.06); }
+
+    /* ── MAIN PAGE ── */
+    .page {
+      position: fixed; inset: 0; z-index: 5;
+      display: flex; align-items: center; justify-content: center; padding: 2rem 1rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.7s ease 0.1s;
+      overflow-y: auto;
+    }
+    .page.visible { opacity: 1; pointer-events: all; }
+
+    .card {
+      width: 100%; max-width: 420px;
+      background: rgba(12,12,12,0.72); border: 0.5px solid var(--border);
+      border-radius: 20px; padding: 2rem;
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      transform: translateY(22px); transition: transform 0.7s cubic-bezier(0.22,1,0.36,1) 0.15s;
+    }
+    .page.visible .card { transform: translateY(0); }
+
+    /* ── HEADER ── */
+    .header { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+    .pfp-wrapper { position: relative; flex-shrink: 0; }
+    .pfp { width: 72px; height: 72px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: block; }
+    .pfp-ring { position: absolute; inset: -4px; border-radius: 50%; border: 1px solid rgba(200,255,0,0.25); animation: spin 8s linear infinite; }
+    .pfp-ring::before { content: ''; position: absolute; top: 0; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); transform: translate(-50%,-50%); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .identity { flex: 1; padding-top: 4px; }
+    .name { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; margin-bottom: 4px; }
+    .bio-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+      color: var(--accent); background: var(--accent-dim);
+      border: 0.5px solid rgba(200,255,0,0.2); border-radius: 6px; padding: 3px 10px; letter-spacing: 0.04em;
+    }
+    .bio-tag::before { content: '$'; opacity: 0.5; }
+
+    .views { display: flex; align-items: center; gap: 5px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); margin-top: 8px; }
+    .views svg { opacity: 0.5; }
+    #view-count { transition: color 0.3s, transform 0.3s; display: inline-block; }
+    #view-count.bump { color: var(--accent); transform: scale(1.2); }
+
+    .divider { height: 0.5px; background: var(--border); margin: 1.25rem 0; }
+
+    /* ── PLAYER ── */
+    .player { background: var(--surface); border: 0.5px solid var(--border); border-radius: 14px; padding: 0.875rem 1rem; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background 0.2s; }
+    .player:hover { background: var(--surface-hover); }
+    .player:active { transform: scale(0.99); }
+    .song-cover { width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; object-fit: cover; border: 0.5px solid var(--border); }
+    .song-info { flex: 1; min-width: 0; }
+    .song-title { font-size: 0.875rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+    .song-artist { font-size: 0.75rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .play-btn { width: 32px; height: 32px; border-radius: 50%; border: 0.5px solid var(--border-strong); background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s, border-color 0.2s; }
+    .player:hover .play-btn { background: var(--accent-dim); border-color: rgba(200,255,0,0.3); }
+    .play-icon { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent var(--text); margin-left: 2px; }
+    .pause-icon { display: none; gap: 3px; }
+    .pause-icon span { display: block; width: 3px; height: 10px; background: var(--text); border-radius: 2px; }
+    .player.playing .play-icon { display: none; }
+    .player.playing .pause-icon { display: flex; }
+    .progress-wrap { margin-top: 10px; height: 2px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; cursor: pointer; }
+    .progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s linear; width: 0%; }
+    .time-info { display: flex; justify-content: space-between; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); }
+    audio { display: none; }
+    .eq { display: none; align-items: flex-end; gap: 2px; height: 14px; }
+    .eq span { display: block; width: 2.5px; border-radius: 1px; background: var(--accent); animation: eq 0.8s ease-in-out infinite alternate; }
+    .eq span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .eq span:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+    .eq span:nth-child(3) { height: 8px; animation-delay: 0.3s; }
+    .eq span:nth-child(4) { height: 14px; animation-delay: 0.1s; }
+    @keyframes eq { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+    .player.playing .eq { display: flex; }
+
+    /* ── LINKS ── */
+    .links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 1.25rem; }
+    .link-btn { display: flex; align-items: center; gap: 10px; padding: 0.7rem 1rem; background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; text-decoration: none; color: var(--text); font-size: 0.825rem; font-weight: 600; transition: background 0.2s, border-color 0.2s, transform 0.15s; cursor: pointer; }
+    .link-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+    .link-btn:active { transform: scale(0.98); }
+    .link-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-family: 'JetBrains Mono', monospace; font-weight: 700; flex-shrink: 0; }
+    .ltc { background: rgba(190,149,196,0.2); color: #be95c4; }
+    .btc { background: rgba(247,147,26,0.15); color: #f7931a; }
+    .link-label { flex: 1; }
+    .link-copy { font-size: 0.65rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; transition: color 0.2s; }
+    .link-btn:hover .link-copy { color: var(--accent); }
+
+    /* ── TOAST ── */
+    .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(8px); background: rgba(20,20,20,0.95); border: 0.5px solid var(--border-strong); color: var(--text); font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; padding: 10px 18px; border-radius: 10px; backdrop-filter: blur(20px); z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- UNE SEULE VIDÉO pour tout -->
+<video id="bg-video" autoplay loop muted playsinline>
+  <source src="assets/video.mp4" type="video/mp4">
+</video>
+<div id="bg-overlay"></div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div id="intro-content">
+    <div id="intro-name"><span>l_invasible</span></div>
+    <div id="intro-line"></div>
+    <div id="intro-tag">Developer &amp; Exchanger</div>
+    <button id="enter-btn" onclick="enterSite()">[ enter ]</button>
+  </div>
+</div>
+
+<!-- AUDIO (caché) -->
+<audio id="audio" preload="auto">
+  <source src="assets/musique.mp3" type="audio/mpeg">
+</audio>
+
+<!-- MAIN -->
+<div class="page" id="mainPage">
+  <div class="card">
+    <div class="header">
+      <div class="pfp-wrapper">
+        <img src="assets/pfp.gif" class="pfp" alt="l_invasible">
+        <div class="pfp-ring"></div>
+      </div>
+      <div class="identity">
+        <h1 class="name">l_invasible</h1>
+        <span class="bio-tag">Developer</span>
+        <div class="views">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span id="view-count">—</span>&nbsp;views
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="player" id="player" onclick="togglePlay()">
+      <img src="assets/cover.png" class="song-cover" alt="cover">
+      <div class="song-info">
+        <div class="song-title">
+          Wokeup
+          <span class="eq"><span></span><span></span><span></span><span></span></span>
+        </div>
+        <div class="song-artist">Kankan · Wokeup</div>
+        <div class="progress-wrap" id="progressWrap" onclick="seekAudio(event)">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="time-info"><span id="currentTime">0:00</span><span id="duration">—:——</span></div>
+      </div>
+      <div class="play-btn">
+        <div class="play-icon"></div>
+        <div class="pause-icon"><span></span><span></span></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="links">
+      <a href="https://github.com/linvasible" target="_blank" rel="noopener noreferrer" class="link-btn">
+        <svg class="link-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        <span class="link-label">GitHub</span><span class="link-copy">↗</span>
+      </a>
+      <a href="https://discord.com/users/813105722677788682" target="_blank" rel="noopener noreferrer" class="link-btn">
+        <svg class="link-icon" viewBox="0 0 24 24" width="20" height="20" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
+        <span class="link-label">Discord</span><span class="link-copy">↗</span>
+      </a>
+      <button class="link-btn" onclick="copyAddress('LTC')">
+        <span class="link-icon ltc">Ł</span><span class="link-label">LTC</span><span class="link-copy">copy</span>
+      </button>
+      <button class="link-btn" onclick="copyAddress('BTC')">
+        <span class="link-icon btc">₿</span><span class="link-label">BTC</span><span class="link-copy">copy</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ─────────────────────────────────────────
+     VIEW COUNTER — api.countapi.xyz est mort
+     On utilise hits.seeyoufarm.com à la place :
+     https://hits.seeyoufarm.com
+     Gratuit, sans compte, CORS ok
+  ───────────────────────────────────────── */
+  async function fetchAndIncrementViews() {
+    try {
+      // counterapi.dev — gratuit, sans compte, CORS ok
+      const res = await fetch("https://api.counterapi.dev/v1/l-invasible/pageviews/up");
+      const data = await res.json();
+      const views = data.count ?? 0;
+      animateCount(0, views);
+    } catch (e) {
+      document.getElementById("view-count").textContent = "—";
+    }
+  }
+
+  function animateCount(from, to) {
+    const el = document.getElementById('view-count');
+    const duration = 900, start = performance.now();
+    function step(now) {
+      const p = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * ease).toLocaleString();
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        el.textContent = to.toLocaleString();
+        el.classList.add('bump');
+        setTimeout(() => el.classList.remove('bump'), 400);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ─────────────────────────────────────────
+     INTRO
+  ───────────────────────────────────────── */
+  window.addEventListener('load', () => {
+    // Montre la vidéo en fond
+    document.getElementById('bg-video').classList.add('visible');
+    // Anime le contenu de l'intro
+    setTimeout(() => document.getElementById('intro-content').classList.add('visible'), 200);
+    setTimeout(() => document.querySelector('#intro-name span').classList.add('up'), 380);
+    setTimeout(() => document.getElementById('intro-line').classList.add('full'), 620);
+    setTimeout(() => document.getElementById('intro-tag').classList.add('visible'), 820);
+  });
+
+  function enterSite() {
+    // 1. Ferme l'intro
+    document.getElementById('intro').classList.add('exit');
+
+    // 2. Incrémente le compteur
+    fetchAndIncrementViews();
+
+    // 3. Affiche la page principale
+    setTimeout(() => {
+      document.getElementById('intro').style.display = 'none';
+      document.getElementById('mainPage').classList.add('visible');
+    }, 820);
+
+    // 4. Lance la musique (autoplay déclenché par un geste utilisateur = le clic sur [enter])
+    const audio = document.getElementById('audio');
+    audio.volume = 0.7;
+    audio.play().then(() => {
+      document.getElementById('player').classList.add('playing');
+    }).catch(() => {});
+  }
+
+  /* ─────────────────────────────────────────
+     AUDIO PLAYER
+  ───────────────────────────────────────── */
+  const audio = document.getElementById('audio');
+  const player = document.getElementById('player');
+
+  function fmt(s) { const m = Math.floor(s/60), sec = Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec; }
+
+  function togglePlay() {
+    if (audio.paused) { audio.play(); player.classList.add('playing'); }
+    else { audio.pause(); player.classList.remove('playing'); }
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    document.getElementById('progressBar').style.width = (audio.currentTime / audio.duration * 100) + '%';
+    document.getElementById('currentTime').textContent = fmt(audio.currentTime);
+  });
+  audio.addEventListener('loadedmetadata', () => {
+    document.getElementById('duration').textContent = fmt(audio.duration);
+  });
+  audio.addEventListener('ended', () => {
+    player.classList.remove('playing');
+    document.getElementById('progressBar').style.width = '0%';
+    document.getElementById('currentTime').textContent = '0:00';
+  });
+
+  function seekAudio(e) {
+    e.stopPropagation();
+    const rect = document.getElementById('progressWrap').getBoundingClientRect();
+    if (audio.duration) audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+  }
+
+  /* ─────────────────────────────────────────
+     COPY ADDRESSES
+  ───────────────────────────────────────── */
+  const addresses = { BTC: 'YOUR_BTC_ADDRESS', LTC: 'YOUR_LTC_ADDRESS' };
+  function copyAddress(type) {
+    navigator.clipboard.writeText(addresses[type])
+      .then(() => showToast(type + ' address copied!'))
+      .catch(() => showToast('Could not copy'));
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  /* ─────────────────────────────────────────
+     ANIMATED TITLE
+  ───────────────────────────────────────── */
+  const orig = 'l_invasible'; let ti = 0;
+  setInterval(() => { ti = (ti+1) % (orig.length+1); document.title = orig.substring(0,ti) || '·'; }, 280);
+</script>
+</body>
+</html>
